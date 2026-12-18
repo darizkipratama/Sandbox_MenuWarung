@@ -36,7 +36,7 @@ func (r *MenuWarungRepository) Create(menu *models.MenuWarung) error {
 
 func (r *MenuWarungRepository) GetAll() ([]models.MenuWarung, error) {
 	var menus []models.MenuWarung
-	if err := r.db.Find(&menus).Error; err != nil {
+	if err := r.db.Preload("KategoriForeignKey").Find(&menus).Error; err != nil { // SELECT * FROM menus
 		return nil, fmt.Errorf("get all menu warung: %w", err)
 	}
 	return menus, nil

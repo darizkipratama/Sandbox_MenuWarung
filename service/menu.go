@@ -29,7 +29,15 @@ func (s *MenuWarungService) Create(menu *models.MenuWarung) error {
 }
 
 func (s *MenuWarungService) GetAll() ([]models.MenuWarung, error) {
-	return s.repository.GetAll()
+	var data, err = s.repository.GetAll()
+	if err != nil {
+		return nil, err
+	}
+	for i := range data {
+		data[i].ID = 0
+	}
+	return data, nil
+	// return s.repository.GetAll()
 }
 
 func (s *MenuWarungService) GetByID(id int) (*models.MenuWarung, error) {
