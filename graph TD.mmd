@@ -1,0 +1,84 @@
+graph TD
+    %% Styles
+    classDef handler fill:#e3f2fd,stroke:#1976d2,stroke-width:2px
+    classDef service fill:#fff3e0,stroke:#f57c00,stroke-width:2px
+    classDef repo fill:#e8f5e9,stroke:#388e3c,stroke-width:2px
+    classDef model fill:#fce4ec,stroke:#c2185b,stroke-width:2px
+    classDef main fill:#f3e5f5,stroke:#7b1fa2,stroke-width:2px
+    classDef db fill:#eceff1,stroke:#546e7a,stroke-width:2px
+
+    %% External
+    Client[("🌐 HTTP Client\nGET /api/v1/menus")]
+
+    %% Main - Entry Point
+    subgraph MAIN["📦 cmd/api/main.go (Entry Point)"]
+        Main["main()"]
+        DB[(GORM DB\nMySQL)]
+        AutoMigrate[AutoMigrate\nKategori, MenuWarung, TagMenu]
+    end
+    class Main,DB,AutoMigrate main
+
+    %% Handler Layer
+    subgraph HANDLER["🎯 handlers/menu.go\n(Presentation Layer)"]
+        MenuHandler[MenuHandler\nstruct]
+        NewHandler["NewMenuHandler()"]
+        GetAllMenus["GetAllMenus(c *fiber.Ctx)"]
+    end
+    class MenuHandler,NewHandler,GetAllMenus handler
+
+    %% Service Layer
+    subgraph SERVICE["⚙️ service/menu.go\n(Business Logic Layer)"]
+        MenuService[MenuWarungService\nstruct]
+        NewService["NewMenuWarungService()"]
+        ServiceMethods[Create, GetAll, GetByID\nGetFiltered, Update, Delete]
+        ServiceInterface[MenuWarungRepository\ninterface]
+    end
+    class MenuService,NewService,ServiceMethods,ServiceInterface service
+
+    %% Repository Layer
+    subgraph REPO["💾 repository/menu.go\n(Data Access Layer)"]
+        MenuRepo[MenuWarungRepository\nstruct]
+        NewRepo["NewMenuWarungRepository()"]
+        RepoMethods[Create, GetAll, GetByID\nGetFiltered, Update, Delete]
+        RepoInterface[MenuWarungRepository\ninterface]
+    end
+    class MenuRepo,NewRepo,RepoMethods,RepoInterface repo
+
+    %% Model Layer
+    subgraph MODEL["📋 model/*.go\n(Domain Models)"]
+        Kategori[Kategori]
+        MenuWarung[MenuWarung]
+        TagMenu[TagMenu]
+    end
+    class Kategori,MenuWarung,TagMenu model
+
+    %% Database
+    subgraph DATABASE["🗄️ MySQL Database"]
+        Tables[(Tables:\n- kategori\n- menu_warung\n- tag_menu)]
+    end
+    class Tables db
+
+    %% Connections
+    Client -->|HTTP Request| Main
+    Main -->|1. Connect| DB
+    Main -->|2. AutoMigrate| Tables
+    Main -->|3. Wire Dependencies| NewRepo
+    NewRepo -->|db *gorm.DB| MenuRepo
+    Main -->|4. Wire Service| NewService
+    NewService -->|repo interface| MenuService
+    Main -->|5. Wire Handler| NewHandler
+    NewHandler -->|service interface| MenuHandler
+    Main -->|6. Register Route| GetAllMenus
+    GetAllMenus -->|calls| ServiceMethods
+    ServiceMethods -->|delegates to| RepoMethods
+    RepoMethods -->|GORM queries| Tables
+
+    %% Interface Contracts
+    ServiceInterface -.->|implements| RepoInterface
+    RepoInterface -.->|implements| ServiceInterface
+
+    %% Key Principle
+    Principle[("💡 Key Principle:\nEach layer depends on\ninterfaces, not concretions")]
+    Principle -.-> HANDLER
+    Principle -.-> SERVICE
+    Principle -.-> REPO
