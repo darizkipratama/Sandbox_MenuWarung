@@ -22,11 +22,6 @@ func main() {
 		log.Fatal("Gagal terhubung ke database:", err)
 	}
 
-	// Context -> Variabel tentang Koneksi dan property Lain
-	// sqlContext, err := db.DB()
-	// if err != nil {
-	// 	log.Fatal("Gagal Membuat SQL Context:", err)
-	// }
 	// Memigrasi (Mapping) Model -> Tabel di dalam database
 	if err := db.AutoMigrate(&models.Kategori{}, &models.MenuWarung{}, &models.TagMenu{}); err != nil {
 		log.Fatal("Gagal melakukan automigrate:", err)
@@ -34,19 +29,23 @@ func main() {
 
 	// Inisialisasi Repositori
 	// Memasukkan Koneksi Database ke Layer Repository
+	kategoriRepo := repository.NewKategoriRepository(db)
 	menuWarungRepo := repository.NewMenuWarungRepository(db)
+	tagMenuRepo := repository.NewTagMenuRepository(db)
 
 	// Inisialisasi Service
 	// Memasukkan Repository Yang sudah terhubung ke DB ke Service Layer
+	kategoriService := service.NewKategoriService(kategoriRepo)
 	menuService := service.NewMenuWarungService(menuWarungRepo)
+	tagMenuService := service.NewTagMenuService(tagMenuRepo)
 
 	// Inisialisasi Handler
+	kategoriHandler := handlers.NewKategoriHandler(kategoriService)
 	menuHandler := handlers.NewMenuHandler(menuService)
+	tagMenuHandler := handlers.NewTagMenuHandler(tagMenuService)
 
 	app := fiber.New()
-	api := app.Group("/api/v1")
-	api.Get("/menus", menuHandler.GetAllMenus)
-	api.Get("/menus/:id", menuHandler.GetMenuByID)
+	handlers.RegisterRoutes(app, menuHandler, kategoriHandler, tagMenuHandler)
 
 	log.Fatal(app.Listen(":8080"))
 }
